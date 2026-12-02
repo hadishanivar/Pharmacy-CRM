@@ -5,7 +5,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { Icon, type IconName } from "@/components/shared/Icon";
+import { Icon, type IconName } from "@/components/ui/Icon";
 
 const NAV: { href: string; label: string; icon: IconName }[] = [
   { href: "/", label: "داشبورد", icon: "dashboard" },

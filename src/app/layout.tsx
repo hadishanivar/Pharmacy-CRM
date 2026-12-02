@@ -1,8 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
-import Sidebar from "@/components/layout/Sidebar";
+import Sidebar from "@/components/shell/Sidebar";
 import "@fontsource-variable/vazirmatn";
-import "./globals.css";
+import "@/styles/globals.css";
 
 export const metadata: Metadata = {
   title: {

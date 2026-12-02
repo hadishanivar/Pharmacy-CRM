@@ -1,8 +1,9 @@
-/** Inventory route; the interactive inventory UI lives in MedicinesClient. */
+/** Inventory route: forwards the `filter` query param (low / expiring) to the screen. */
 
-import MedicinesClient from "@/components/medicines/MedicinesClient";
+import MedicinesScreen from "@/features/medicines/components/MedicinesScreen";
 
 export const dynamic = "force-dynamic";
+export const metadata = { title: "انبار دارو" };
 
 export default async function MedicinesPage({
   searchParams,
@@ -10,5 +11,5 @@ export default async function MedicinesPage({
   searchParams: Promise<{ filter?: string }>;
 }) {
   const { filter } = await searchParams;
-  return <MedicinesClient initialFilter={filter ?? ""} />;
+  return <MedicinesScreen initialFilter={filter ?? ""} />;
 }
