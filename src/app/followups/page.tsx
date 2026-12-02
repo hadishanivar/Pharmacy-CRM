@@ -15,6 +15,7 @@ import {
   Textarea,
 } from "@/components/shared/ui";
 import { daysFromNow, faDate, faNumber, relativeDays, statusTone } from "@/lib/format";
+import { Icon, type IconName } from "@/components/shared/Icon";
 
 type Follow = {
   id: number;
@@ -64,13 +65,18 @@ export default function FollowupsPage() {
   }, [scope, status]);
 
   useEffect(() => {
-    load();
+    /* شروع بارگذاری بیرون از بدنهٔ اثر تا setState سنکرون رخ ندهد */
+    const t = setTimeout(() => void load(), 0);
+    return () => clearTimeout(t);
   }, [load]);
 
   useEffect(() => {
-    fetch("/api/customers")
+    const ac = new AbortController();
+    fetch("/api/customers", { signal: ac.signal })
       .then((r) => r.json())
-      .then((d) => setCustomers(d.customers ?? []));
+      .then((d) => setCustomers(d.customers ?? []))
+      .catch(() => undefined);
+    return () => ac.abort();
   }, []);
 
   async function complete(f: Follow) {
@@ -125,7 +131,7 @@ export default function FollowupsPage() {
     <div className="mx-auto max-w-6xl">
       <PageHeader
         title="پیگیری‌ها و یادآورها"
-        subtitle="یادآوری تمدید دارو، تماس‌های درمانی و تبریک تولد مشتریان"
+        subtitle="تماس‌های درمانی، تمدید دارو و مناسبت‌ها؛ مرتب‌شده بر اساس سررسید"
         action={
           <Button
             onClick={() => {
@@ -140,13 +146,13 @@ export default function FollowupsPage() {
 
       <div className="mb-4 grid grid-cols-3 gap-3">
         {[
-          { l: "پیگیری‌های باز", v: openCount, i: "🔔", t: "bg-amber-50" },
-          { l: "سررسید امروز", v: todayCount, i: "📅", t: "bg-teal-50" },
-          { l: "عقب‌افتاده", v: overdue, i: "⏰", t: "bg-rose-50" },
+          { l: "پیگیری‌های باز", v: openCount, i: "bell", t: "bg-amber-50" },
+          { l: "سررسید امروز", v: todayCount, i: "calendar", t: "bg-teal-50" },
+          { l: "عقب‌افتاده", v: overdue, i: "clock", t: "bg-rose-50" },
         ].map((s) => (
           <div key={s.l} className="card flex items-center gap-3 p-4">
-            <span className={`grid h-10 w-10 place-items-center rounded-xl text-lg ${s.t}`}>
-              {s.i}
+            <span className={`grid h-10 w-10 place-items-center rounded-xl text-lg ${s.t} text-slate-600`}>
+              <Icon name={s.i as IconName} size={18} />
             </span>
             <div>
               <p className="text-[11px] text-slate-500">{s.l}</p>
@@ -189,7 +195,7 @@ export default function FollowupsPage() {
       {loading ? (
         <p className="py-10 text-center text-sm text-slate-400">در حال بارگذاری…</p>
       ) : rows.length === 0 ? (
-        <EmptyState text="پیگیری‌ای یافت نشد" />
+        <EmptyState text="پیگیری‌ای با این مشخصات یافت نشد" />
       ) : (
         <div className="flex flex-col gap-3">
           {rows.map((f) => {

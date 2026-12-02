@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { BarChart, Donut, HBars } from "@/components/dashboard/charts";
+import { Icon, type IconName } from "@/components/shared/Icon";
 import { Badge } from "@/components/shared/ui";
 import { faDate, faNumber, relativeDays, shortMoney, toman } from "@/lib/format";
 import { getDashboard } from "@/lib/services/queries";
@@ -21,7 +22,7 @@ function Kpi({
   title: string;
   value: string;
   sub: string;
-  icon: string;
+  icon: IconName;
   tone: string;
   href: string;
 }) {
@@ -34,7 +35,7 @@ function Kpi({
           <p className="mt-1 text-[11px] text-slate-400">{sub}</p>
         </div>
         <span className={`grid h-11 w-11 place-items-center rounded-2xl text-xl ${tone}`}>
-          {icon}
+          <Icon name={icon} size={22} />
         </span>
       </div>
     </Link>
@@ -67,11 +68,13 @@ export default async function DashboardPage() {
   const d = await getDashboard();
   const kpi = d.kpi;
 
+  /* برچسب محور افقی: روز ماه؛ روز هفته در راهنمای هر ستون نمایش داده می‌شود */
   const chartData = d.series.map((s) => {
-    const date = new Date(s.day);
+    const [, , day] = s.day.split("-");
     return {
-      label: WEEK[(date.getDay() + 1) % 7],
+      label: faNumber(Number(day)),
       value: Number(s.total),
+      hint: `روز ${WEEK[(new Date(s.day).getDay() + 1) % 7]}`,
     };
   });
 
@@ -92,24 +95,26 @@ export default async function DashboardPage() {
       <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-2xl font-extrabold text-slate-800">
-            سلام دکتر رضایی 👋
+            سلام دکتر رضایی
           </h1>
           <p className="mt-1 text-sm text-slate-500">
-            {faDate(new Date())} — خلاصه عملکرد داروخانه مهر
+            {faDate(new Date())} — خلاصهٔ عملکرد داروخانه مهر
           </p>
         </div>
         <div className="flex gap-2">
           <Link
             href="/sales"
-            className="rounded-xl bg-teal-600 px-4 py-2.5 text-sm font-bold text-white shadow-md shadow-teal-600/20 transition hover:bg-teal-700"
+            className="inline-flex items-center gap-2 rounded-xl bg-teal-600 px-4 py-2.5 text-sm font-bold text-white shadow-md shadow-teal-600/20 transition hover:bg-teal-700"
           >
-            🧾 فروش جدید
+            <Icon name="receipt" size={17} />
+            فروش جدید
           </Link>
           <Link
             href="/customers"
-            className="rounded-xl bg-white px-4 py-2.5 text-sm font-bold text-slate-600 ring-1 ring-slate-200 transition hover:bg-slate-50"
+            className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-bold text-slate-600 ring-1 ring-slate-200 transition hover:bg-slate-50"
           >
-            ＋ مشتری جدید
+            <Icon name="plus" size={17} />
+            مشتری جدید
           </Link>
         </div>
       </div>
@@ -118,32 +123,32 @@ export default async function DashboardPage() {
         <Kpi
           title="فروش امروز"
           value={toman(kpi?.today_sales)}
-          sub={`${faNumber(kpi?.today_invoices)} فاکتور ثبت شده`}
-          icon="💰"
+          sub={`${faNumber(kpi?.today_invoices)} فاکتور امروز`}
+          icon="money"
           tone="bg-teal-50 text-teal-600"
           href="/sales"
         />
         <Kpi
           title="مشتریان ثبت‌شده"
           value={faNumber(kpi?.total_customers)}
-          sub={`${faNumber(kpi?.new_customers)} مشتری جدید این ماه`}
-          icon="👥"
+          sub={`${faNumber(kpi?.new_customers)} عضو جدید در ماه جاری`}
+          icon="users"
           tone="bg-indigo-50 text-indigo-600"
           href="/customers"
         />
         <Kpi
           title="نسخه‌های در انتظار"
           value={faNumber(kpi?.pending_rx)}
-          sub="نیازمند آماده‌سازی و تحویل"
-          icon="📄"
+          sub="در صف آماده‌سازی و تحویل"
+          icon="prescription"
           tone="bg-amber-50 text-amber-600"
           href="/prescriptions"
         />
         <Kpi
           title="اقلام رو به اتمام"
           value={faNumber(kpi?.low_stock)}
-          sub={`${faNumber(kpi?.expiring)} قلم نزدیک به انقضا`}
-          icon="⚠️"
+          sub={`${faNumber(kpi?.expiring)} قلم با انقضای کمتر از ۶ ماه`}
+          icon="alert"
           tone="bg-rose-50 text-rose-600"
           href="/medicines?filter=low"
         />
@@ -151,7 +156,7 @@ export default async function DashboardPage() {
 
       <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-3">
         <Section
-          title="روند فروش ۱۴ روز اخیر"
+          title="روند فروش ۱۴ روز گذشته"
           className="lg:col-span-2"
           action={
             <div className="flex gap-4 text-[11px]">
@@ -166,13 +171,16 @@ export default async function DashboardPage() {
             </div>
           }
         >
-          <BarChart data={chartData} />
+          <BarChart data={chartData} height={188} />
         </Section>
 
         <Section title="وضعیت نسخه‌ها">
           <Donut segments={donut} />
-          <div className="mt-4 rounded-xl bg-slate-50 p-3 text-[11px] text-slate-500">
-            ارزش موجودی انبار:{" "}
+          <div className="mt-4 flex items-center justify-between rounded-xl bg-slate-50 px-3 py-2.5 text-[11px] text-slate-500">
+            <span className="inline-flex items-center gap-1.5">
+              <Icon name="box" size={14} />
+              ارزش موجودی انبار
+            </span>
             <b className="text-slate-700">{toman(kpi?.inventory_value)}</b>
           </div>
         </Section>
@@ -180,16 +188,16 @@ export default async function DashboardPage() {
 
       <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-3">
         <Section
-          title="پیگیری‌های امروز"
+          title="پیگیری‌های سررسیدشده"
           action={
             <Link href="/followups" className="text-[11px] font-bold text-teal-600">
-              همه →
+              همه
             </Link>
           }
         >
           <ul className="flex flex-col gap-2.5">
             {d.followups.length === 0 && (
-              <li className="py-4 text-center text-xs text-slate-400">
+              <li className="py-6 text-center text-xs text-slate-400">
                 پیگیری بازی وجود ندارد
               </li>
             )}
@@ -199,7 +207,7 @@ export default async function DashboardPage() {
                 className="flex items-start gap-3 rounded-xl border border-slate-100 bg-white/70 p-3"
               >
                 <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-amber-50 text-sm">
-                  🔔
+                  <Icon name="bell" size={16} />
                 </span>
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-xs font-bold text-slate-700">
@@ -224,7 +232,7 @@ export default async function DashboardPage() {
               href="/medicines?filter=low"
               className="text-[11px] font-bold text-teal-600"
             >
-              انبار →
+              انبار
             </Link>
           }
         >
@@ -232,7 +240,7 @@ export default async function DashboardPage() {
             {d.lowStock.map((m) => (
               <li key={m.id} className="flex items-center gap-3">
                 <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-rose-50 text-sm">
-                  💊
+                  <Icon name="pill" size={16} />
                 </span>
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-xs font-bold text-slate-700">{m.name}</p>
@@ -251,12 +259,12 @@ export default async function DashboardPage() {
           </ul>
         </Section>
 
-        <Section title="نزدیک به انقضا">
+        <Section title="نزدیک به تاریخ انقضا">
           <ul className="flex flex-col gap-2.5">
             {d.expiring.map((m) => (
               <li key={m.id} className="flex items-center gap-3">
                 <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-amber-50 text-sm">
-                  ⏳
+                  <Icon name="clock" size={16} />
                 </span>
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-xs font-bold text-slate-700">{m.name}</p>
@@ -287,7 +295,7 @@ export default async function DashboardPage() {
           />
         </Section>
 
-        <Section title="فروش به تفکیک دسته">
+        <Section title="فروش به تفکیک دستهٔ دارویی">
           <HBars
             data={d.categories.map((c) => ({
               label: c.category,
@@ -303,7 +311,7 @@ export default async function DashboardPage() {
           className="lg:col-span-1"
           action={
             <Link href="/customers" className="text-[11px] font-bold text-teal-600">
-              همه →
+              همه
             </Link>
           }
         >
@@ -332,7 +340,7 @@ export default async function DashboardPage() {
           className="lg:col-span-2"
           action={
             <Link href="/sales" className="text-[11px] font-bold text-teal-600">
-              صندوق →
+              صندوق
             </Link>
           }
         >
@@ -340,7 +348,7 @@ export default async function DashboardPage() {
             <table className="w-full text-right text-xs">
               <thead>
                 <tr className="text-[11px] text-slate-400">
-                  <th className="pb-2 font-bold">شماره فاکتور</th>
+                  <th className="pb-2 font-bold">فاکتور</th>
                   <th className="pb-2 font-bold">مشتری</th>
                   <th className="pb-2 font-bold">پرداخت</th>
                   <th className="pb-2 font-bold">مبلغ</th>
@@ -367,6 +375,13 @@ export default async function DashboardPage() {
                     </td>
                   </tr>
                 ))}
+                {d.recentSales.length === 0 && (
+                  <tr>
+                    <td colSpan={5} className="py-6 text-center text-slate-400">
+                      فاکتوری ثبت نشده است
+                    </td>
+                  </tr>
+                )}
               </tbody>
             </table>
           </div>
@@ -375,7 +390,10 @@ export default async function DashboardPage() {
 
       {d.birthdays.length > 0 && (
         <div className="mt-4">
-          <Section title="🎂 تولدهای این ماه (فرصت ارسال کد تخفیف)">
+          <Section
+            title="تولدهای این ماه"
+            action={<span className="text-[11px] text-slate-400">فرصت ارسال کد تخفیف</span>}
+          >
             <div className="flex flex-wrap gap-3">
               {d.birthdays.map((b) => (
                 <Link
@@ -383,7 +401,9 @@ export default async function DashboardPage() {
                   href={`/customers/${b.id}`}
                   className="flex items-center gap-3 rounded-xl border border-slate-100 bg-white/70 px-4 py-2.5 transition hover:border-teal-200 hover:bg-teal-50/50"
                 >
-                  <span className="text-lg">🎁</span>
+                  <span className="grid h-9 w-9 place-items-center rounded-xl bg-rose-50 text-rose-500">
+                    <Icon name="gift" size={18} />
+                  </span>
                   <div>
                     <p className="text-xs font-bold text-slate-700">{b.full_name}</p>
                     <p className="text-[11px] text-slate-400">{faDate(b.birth_date)}</p>

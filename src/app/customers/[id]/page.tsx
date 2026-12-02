@@ -17,6 +17,7 @@ import {
 } from "@/components/shared/ui";
 import { faDate, faDateTime, faNumber, initials, shortMoney, statusTone, tierTone, toman } from "@/lib/format";
 import { desc, eq, inArray } from "drizzle-orm";
+import { Icon, type IconName } from "@/components/shared/Icon";
 
 export const dynamic = "force-dynamic";
 
@@ -123,37 +124,37 @@ export default async function CustomerProfilePage({
             href="/sales"
             className="rounded-xl bg-teal-600 px-4 py-2.5 text-xs font-bold text-white shadow-md shadow-teal-600/20"
           >
-            🧾 فروش جدید
+            فروش جدید
           </Link>
           <Link
             href="/followups"
             className="rounded-xl bg-white px-4 py-2.5 text-xs font-bold text-slate-600 ring-1 ring-slate-200"
           >
-            🔔 ثبت پیگیری
+            ثبت پیگیری
           </Link>
           <Link
             href="/prescriptions"
             className="rounded-xl bg-white px-4 py-2.5 text-xs font-bold text-slate-600 ring-1 ring-slate-200"
           >
-            📄 ثبت نسخه
+            ثبت نسخه
           </Link>
         </div>
       </div>
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {[
-          { l: "مجموع خرید", v: toman(customer.totalSpent), i: "💳" },
-          { l: "تعداد خرید", v: faNumber(customer.visitsCount), i: "🛒" },
-          { l: "امتیاز وفاداری", v: faNumber(customer.loyaltyPoints), i: "⭐" },
+          { l: "مجموع خرید", v: toman(customer.totalSpent), i: "card" },
+          { l: "تعداد خرید", v: faNumber(customer.visitsCount), i: "cart" },
+          { l: "امتیاز وفاداری", v: faNumber(customer.loyaltyPoints), i: "star" },
           {
             l: "آخرین مراجعه",
             v: customer.lastVisitAt ? faDate(customer.lastVisitAt) : "—",
-            i: "📅",
+            i: "calendar",
           },
         ].map((s) => (
           <div key={s.l} className="card flex items-center gap-3 p-4">
-            <span className="grid h-10 w-10 place-items-center rounded-xl bg-slate-50 text-lg">
-              {s.i}
+            <span className="grid h-10 w-10 place-items-center rounded-xl bg-slate-50 text-teal-600">
+              <Icon name={s.i as IconName} size={18} />
             </span>
             <div className="min-w-0">
               <p className="text-[11px] text-slate-500">{s.l}</p>
@@ -183,7 +184,7 @@ export default async function CustomerProfilePage({
               </p>
             </div>
             <div className="rounded-xl bg-rose-50/70 p-3">
-              <p className="text-[11px] font-bold text-rose-500">⚠️ حساسیت دارویی</p>
+              <p className="text-[11px] font-bold text-rose-500">حساسیت دارویی</p>
               <p className="mt-1 text-xs text-rose-800">
                 {customer.allergies || "ثبت نشده"}
               </p>
@@ -250,11 +251,16 @@ export default async function CustomerProfilePage({
 
       <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
         <div className="card p-5">
-          <h2 className="mb-4 text-sm font-extrabold text-slate-800">تاریخچه خرید</h2>
+          <h2 className="mb-4 flex items-center justify-between text-sm font-extrabold text-slate-800">
+            تاریخچه خرید
+            <span className="text-[11px] font-bold text-slate-400">
+              {faNumber(customerSales.length)} فاکتور
+            </span>
+          </h2>
           {customerSales.length === 0 ? (
             <p className="py-8 text-center text-xs text-slate-400">خریدی ثبت نشده است</p>
           ) : (
-            <div className="flex flex-col gap-3">
+            <div className="flex max-h-[640px] flex-col gap-3 overflow-y-auto pl-1">
               {customerSales.map((s) => (
                 <div key={s.id} className="rounded-xl border border-slate-100 p-3">
                   <div className="flex items-center justify-between">

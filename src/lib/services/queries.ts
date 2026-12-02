@@ -29,9 +29,10 @@ export type Kpi = {
 export async function getDashboard() {
   await ensureSeeded();
 
+  /* «تعداد مشتری» از فاکتورهای واقعی و «مشتری جدید» از پرونده‌های ثبت‌شده در ماه جاری */
   const kpiRows = await q<Kpi>(sql`
     select
-      (select count(*) from customers)::text as total_customers,
+      (select count(*) from customers where last_visit_at is not null)::text as total_customers,
       (select count(*) from customers where created_at >= date_trunc('month', now()))::text as new_customers,
       (select coalesce(sum(final_amount),0) from sales where created_at::date = current_date)::text as today_sales,
       (select count(*) from sales where created_at::date = current_date)::text as today_invoices,
@@ -45,8 +46,10 @@ export async function getDashboard() {
       (select coalesce(sum(price * stock),0) from medicines)::text as inventory_value
   `);
 
-  const series = await q<{ day: string; total: string; cnt: string }>(sql`
+  /* فروش روزانه برای نمودار: ۱۴ روز، دو‌رقمی‌شده در سمت کلاینت */
+  const series = await q<{ day: string; label: string; total: string; cnt: string }>(sql`
     select to_char(d::date, 'YYYY-MM-DD') as day,
+           to_char(d::date, 'MM-DD') as label,
            coalesce(sum(s.final_amount), 0)::text as total,
            count(s.id)::text as cnt
     from generate_series(current_date - interval '13 days', current_date, interval '1 day') d

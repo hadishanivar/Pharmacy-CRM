@@ -191,7 +191,7 @@ export default function PrescriptionsPage() {
     <div className="mx-auto max-w-7xl">
       <PageHeader
         title="مدیریت نسخه‌ها"
-        subtitle="ثبت، آماده‌سازی و تحویل نسخه‌های پزشک"
+        subtitle="از ثبت نسخه تا آماده‌سازی، تحویل و صدور فاکتور"
         action={
           <Button
             onClick={() => {
@@ -226,7 +226,7 @@ export default function PrescriptionsPage() {
         <input
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          placeholder="جستجو بر اساس نام مشتری..."
+          placeholder="جستجو بر اساس نام مشتری یا شماره نسخه"
           className="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-100"
         />
       </div>
@@ -234,7 +234,7 @@ export default function PrescriptionsPage() {
       {loading ? (
         <p className="py-10 text-center text-sm text-slate-400">در حال بارگذاری…</p>
       ) : rows.length === 0 ? (
-        <EmptyState text="نسخه‌ای یافت نشد" />
+        <EmptyState text="نسخه‌ای با این مشخصات یافت نشد" />
       ) : (
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           {rows.map((rx) => {
@@ -296,7 +296,7 @@ export default function PrescriptionsPage() {
 
                 {rx.notes ? (
                   <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-[11px] text-amber-700">
-                    📝 {rx.notes}
+                    {rx.notes}
                   </p>
                 ) : null}
 

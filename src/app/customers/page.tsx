@@ -16,6 +16,7 @@ import {
   Textarea,
 } from "@/components/shared/ui";
 import { faDate, faNumber, initials, shortMoney, tierTone } from "@/lib/format";
+import { Icon, type IconName } from "@/components/shared/Icon";
 
 type Customer = {
   id: number;
@@ -150,21 +151,28 @@ export default function CustomersPage() {
   return (
     <div className="mx-auto max-w-7xl">
       <PageHeader
-        title="پرونده مشتریان"
-        subtitle="مدیریت اطلاعات بیماران، بیمه، سوابق دارویی و باشگاه وفاداری"
-        action={<Button onClick={openNew}>＋ مشتری جدید</Button>}
+        title="پرونده‌های مشتریان"
+        subtitle="هویت بیمار، پوشش بیمه‌ای، سوابق دارویی و سطح وفاداری در یک نما"
+        action={
+          <Button onClick={openNew}>
+            <span className="inline-flex items-center gap-1.5">
+              <Icon name="plus" size={16} />
+              مشتری جدید
+            </span>
+          </Button>
+        }
       />
 
       <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
         {[
-          { l: "تعداد نتایج", v: faNumber(stats.total), i: "👥" },
-          { l: "مشتریان طلایی", v: faNumber(stats.gold), i: "🏅" },
-          { l: "مجموع خرید", v: `${shortMoney(stats.spent)} تومان`, i: "💳" },
-          { l: "عضو باشگاه پیامکی", v: faNumber(stats.sms), i: "📩" },
+          { l: "مشتریان فعال", v: faNumber(stats.total), i: "users" },
+          { l: "مشتریان طلایی", v: faNumber(stats.gold), i: "crown" },
+          { l: "مجموع خرید", v: `${shortMoney(stats.spent)} تومان`, i: "card" },
+          { l: "عضو باشگاه پیامکی", v: faNumber(stats.sms), i: "sms" },
         ].map((s) => (
           <div key={s.l} className="card flex items-center gap-3 p-4">
-            <span className="grid h-10 w-10 place-items-center rounded-xl bg-teal-50 text-lg">
-              {s.i}
+            <span className="grid h-10 w-10 place-items-center rounded-xl bg-teal-50 text-teal-600">
+              <Icon name={s.i as IconName} size={18} />
             </span>
             <div>
               <p className="text-[11px] text-slate-500">{s.l}</p>
@@ -178,7 +186,7 @@ export default function CustomersPage() {
         <input
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          placeholder="جستجوی نام، موبایل یا کد ملی..."
+          placeholder="جستجو بر اساس نام، موبایل یا کد ملی"
           className="min-w-[220px] flex-1 rounded-xl border border-slate-200 px-4 py-2.5 text-sm outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-100"
         />
         <div className="flex gap-2">
@@ -287,7 +295,7 @@ export default function CustomersPage() {
         </div>
         {!loading && rows.length === 0 && (
           <div className="p-6">
-            <EmptyState text="مشتری‌ای با این مشخصات پیدا نشد" />
+            <EmptyState text="مشتری‌ای با این مشخصات یافت نشد" />
           </div>
         )}
         {loading && (
@@ -298,7 +306,7 @@ export default function CustomersPage() {
       <Modal
         open={open}
         onClose={() => setOpen(false)}
-        title={editing ? `ویرایش پرونده ${editing.fullName}` : "ثبت مشتری جدید"}
+        title={editing ? `ویرایش پرونده ${editing.fullName}` : "پرونده مشتری جدید"}
         wide
       >
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -328,7 +336,7 @@ export default function CustomersPage() {
             ]}
           />
           <Input
-            label="تاریخ تولد (میلادی)"
+            label="تاریخ تولد"
             type="date"
             value={form.birthDate}
             onChange={(e) => setForm({ ...form, birthDate: e.target.value })}
