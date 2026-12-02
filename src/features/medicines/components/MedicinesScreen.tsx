@@ -2,83 +2,51 @@
 
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
-import {
-  Badge,
-  Button,
-  EmptyState,
-  Input,
-  Modal,
-  PageHeader,
-  Select,
-} from "@/components/shared/ui";
+import { useMemo, useState } from "react";
+import { Badge, Button, EmptyState, PageHeader } from "@/components/ui/primitives";
 import { daysFromNow, faDate, faNumber, shortMoney, toman } from "@/lib/format";
-import { Icon, type IconName } from "@/components/shared/Icon";
+import { Icon, type IconName } from "@/components/ui/Icon";
+import MedicineFormModal from "@/features/medicines/components/MedicineFormModal";
+import {
+  EMPTY_MEDICINE_FORM,
+  MEDICINE_FILTERS,
+  type MedicineForm,
+} from "@/features/medicines/constants";
+import { useApiResource } from "@/hooks/use-api-resource";
+import { api } from "@/lib/api/client";
+import type { MedicineDto } from "@/lib/api/types";
 
-type Medicine = {
-  id: number;
-  name: string;
-  genericName: string | null;
-  category: string;
-  manufacturer: string | null;
-  form: string;
-  price: string;
-  stock: number;
-  reorderLevel: number;
-  expiryDate: string | null;
-  requiresPrescription: boolean;
-  barcode: string | null;
-};
+type Medicine = MedicineDto;
 
-const EMPTY = {
-  name: "",
-  genericName: "",
-  category: "عمومی",
-  manufacturer: "",
-  form: "قرص",
-  price: "0",
-  stock: "0",
-  reorderLevel: "20",
-  expiryDate: "",
-  barcode: "",
-  requiresPrescription: false,
-};
+type MedicineListPayload = { medicines: Medicine[]; categories: string[] };
 
-const FORMS = ["قرص", "کپسول", "شربت", "آمپول", "قطره", "پماد", "اسپری", "پودر", "بسته", "دستگاه"];
+const EMPTY_MEDICINES: Medicine[] = [];
+const EMPTY_CATEGORIES: string[] = [];
 
-export default function MedicinesClient({
+export default function MedicinesScreen({
   initialFilter = "",
 }: {
   initialFilter?: string;
 }) {
-  const [rows, setRows] = useState<Medicine[]>([]);
-  const [categories, setCategories] = useState<string[]>([]);
   const [q, setQ] = useState("");
   const [category, setCategory] = useState("");
   const [filter, setFilter] = useState(initialFilter);
-  const [loading, setLoading] = useState(true);
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<Medicine | null>(null);
-  const [form, setForm] = useState({ ...EMPTY });
+  const [form, setForm] = useState<MedicineForm>({ ...EMPTY_MEDICINE_FORM });
   const [error, setError] = useState("");
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    const p = new URLSearchParams();
-    if (q) p.set("q", q);
-    if (category) p.set("category", category);
-    if (filter) p.set("filter", filter);
-    const res = await fetch(`/api/medicines?${p.toString()}`);
-    const data = await res.json();
-    setRows(data.medicines ?? []);
-    if (data.categories?.length) setCategories(data.categories);
-    setLoading(false);
-  }, [q, category, filter]);
+  const params = new URLSearchParams();
+  if (q) params.set("q", q);
+  if (category) params.set("category", category);
+  if (filter) params.set("filter", filter);
 
-  useEffect(() => {
-    const t = setTimeout(load, 250);
-    return () => clearTimeout(t);
-  }, [load]);
+  const { data, loading, refresh } = useApiResource<MedicineListPayload>(
+    `/api/medicines?${params.toString()}`,
+    { delay: 250 },
+  );
+  const rows = data?.medicines ?? EMPTY_MEDICINES;
+  const categories = data?.categories ?? EMPTY_CATEGORIES;
 
   const stats = useMemo(() => {
     const value = rows.reduce((a, r) => a + Number(r.price) * r.stock, 0);
@@ -89,7 +57,7 @@ export default function MedicinesClient({
 
   function openNew() {
     setEditing(null);
-    setForm({ ...EMPTY });
+    setForm({ ...EMPTY_MEDICINE_FORM });
     setError("");
     setOpen(true);
   }
@@ -125,20 +93,17 @@ export default function MedicinesClient({
       reorderLevel: Number(form.reorderLevel) || 0,
       expiryDate: form.expiryDate || null,
     };
-    const res = await fetch(
-      editing ? `/api/medicines/${editing.id}` : "/api/medicines",
-      {
-        method: editing ? "PATCH" : "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      },
-    );
-    if (!res.ok) {
+    try {
+      if (editing) {
+        await api.patch(`/api/medicines/${editing.id}`, payload);
+      } else {
+        await api.post("/api/medicines", payload);
+      }
+      setOpen(false);
+      refresh();
+    } catch {
       setError("ذخیره‌سازی ناموفق بود");
-      return;
     }
-    setOpen(false);
-    load();
   }
 
   async function restock(m: Medicine) {
@@ -146,26 +111,20 @@ export default function MedicinesClient({
     if (!input) return;
     const addStock = Number(input);
     if (!Number.isFinite(addStock) || addStock === 0) return;
-    await fetch(`/api/medicines/${m.id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ addStock }),
-    });
-    load();
+    await api.patch(`/api/medicines/${m.id}`, { addStock });
+    refresh();
   }
 
   async function remove(m: Medicine) {
     if (!confirm(`حذف «${m.name}» از انبار؟`)) return;
-    const res = await fetch(`/api/medicines/${m.id}`, { method: "DELETE" });
-    if (!res.ok) alert("این قلم در فاکتورها استفاده شده و قابل حذف نیست.");
-    load();
+    try {
+      await api.delete(`/api/medicines/${m.id}`);
+      refresh();
+    } catch {
+      alert("این قلم در فاکتورها استفاده شده و قابل حذف نیست.");
+    }
   }
 
-  const FILTERS = [
-    { v: "", l: "همه اقلام" },
-    { v: "low", l: "زیر نقطهٔ سفارش" },
-    { v: "expiring", l: "نزدیک انقضا" },
-  ];
 
   return (
     <div className="mx-auto max-w-7xl">
@@ -214,17 +173,17 @@ export default function MedicinesClient({
           ))}
         </select>
         <div className="flex gap-2">
-          {FILTERS.map((f) => (
+          {MEDICINE_FILTERS.map((f) => (
             <button
-              key={f.v || "all"}
-              onClick={() => setFilter(f.v)}
+              key={f.value || "all"}
+              onClick={() => setFilter(f.value)}
               className={`rounded-xl px-3 py-2 text-xs font-bold transition ${
-                filter === f.v
+                filter === f.value
                   ? "bg-teal-600 text-white"
                   : "bg-white text-slate-500 ring-1 ring-slate-200 hover:bg-slate-50"
               }`}
             >
-              {f.l}
+              {f.label}
             </button>
           ))}
         </div>
@@ -338,94 +297,16 @@ export default function MedicinesClient({
         )}
       </div>
 
-      <Modal
+      <MedicineFormModal
         open={open}
         onClose={() => setOpen(false)}
+        onSave={save}
+        error={error}
+        form={form}
+        update={(key, value) => setForm((prev) => ({ ...prev, [key]: value }))}
         title={editing ? `ویرایش ${editing.name}` : "افزودن قلم دارویی"}
-        wide
-      >
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <Input
-            label="نام تجاری *"
-            value={form.name}
-            onChange={(e) => setForm({ ...form, name: e.target.value })}
-          />
-          <Input
-            label="نام ژنریک"
-            value={form.genericName}
-            onChange={(e) => setForm({ ...form, genericName: e.target.value })}
-          />
-          <Input
-            label="دسته‌بندی"
-            value={form.category}
-            onChange={(e) => setForm({ ...form, category: e.target.value })}
-          />
-          <Input
-            label="شرکت سازنده"
-            value={form.manufacturer}
-            onChange={(e) => setForm({ ...form, manufacturer: e.target.value })}
-          />
-          <Select
-            label="شکل دارویی"
-            value={form.form}
-            onChange={(e) => setForm({ ...form, form: e.target.value })}
-            options={FORMS.map((f) => ({ value: f, label: f }))}
-          />
-          <Input
-            label="قیمت (تومان)"
-            type="number"
-            value={form.price}
-            onChange={(e) => setForm({ ...form, price: e.target.value })}
-          />
-          <Input
-            label="موجودی"
-            type="number"
-            value={form.stock}
-            onChange={(e) => setForm({ ...form, stock: e.target.value })}
-          />
-          <Input
-            label="نقطه سفارش مجدد"
-            type="number"
-            value={form.reorderLevel}
-            onChange={(e) => setForm({ ...form, reorderLevel: e.target.value })}
-          />
-          <Input
-            label="تاریخ انقضا"
-            type="date"
-            value={form.expiryDate}
-            onChange={(e) => setForm({ ...form, expiryDate: e.target.value })}
-          />
-          <Input
-            label="بارکد"
-            value={form.barcode}
-            onChange={(e) => setForm({ ...form, barcode: e.target.value })}
-          />
-          <label className="flex cursor-pointer items-center gap-2 rounded-xl bg-slate-50 px-4 py-3 text-sm text-slate-600 sm:col-span-2">
-            <input
-              type="checkbox"
-              checked={form.requiresPrescription}
-              onChange={(e) =>
-                setForm({ ...form, requiresPrescription: e.target.checked })
-              }
-              className="h-4 w-4 accent-teal-600"
-            />
-            فروش این قلم نیازمند نسخه پزشک است
-          </label>
-        </div>
-
-        {error ? (
-          <p className="mt-4 rounded-xl bg-rose-50 px-4 py-2.5 text-xs font-bold text-rose-600">
-            {error}
-          </p>
-        ) : null}
-
-        <div className="mt-5 flex justify-end gap-2">
-          <Button variant="ghost" onClick={() => setOpen(false)}>
-            انصراف
-          </Button>
-          <Button onClick={save}>{editing ? "ذخیره تغییرات" : "افزودن"}</Button>
-        </div>
-      </Modal>
+        isEditing={Boolean(editing)}
+      />
     </div>
   );
 }

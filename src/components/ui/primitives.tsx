@@ -3,7 +3,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { Icon } from "@/components/shared/Icon";
+import { Icon } from "@/components/ui/Icon";
 
 /* --------------------------------- Card -------------------------------- */
 export function Card({

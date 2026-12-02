@@ -76,7 +76,7 @@
 | فریم‌ورک | Next.js 16 (App Router، Turbopack) |
 | رابط کاربری | React 19، TypeScript، Tailwind CSS 4 |
 | فونت | Vazirmatn به‌صورت self-host شده (`@fontsource-variable/vazirmatn`) |
-| آیکون‌ها | مجموعهٔ SVG درون‌خطی اختصاصی (`src/components/shared/Icon.tsx`) — بدون وابستگی به ایموجی یا فونت آیکون خارجی |
+| آیکون‌ها | مجموعهٔ SVG درون‌خطی اختصاصی (`src/components/ui/Icon.tsx`) — بدون وابستگی به ایموجی یا فونت آیکون خارجی |
 | پایگاه داده | PostgreSQL |
 | ORM / اسکیما | Drizzle ORM و Drizzle Kit |
 | اجرا | Node.js 20.9+ |
@@ -87,36 +87,78 @@
 
 ## ساختار پروژه
 
+ساختار بر پایهٔ «قابلیت» چیده شده است: هر دامنه یک پوشهٔ مستقل در `src/features` دارد و
+لایه‌های سرور، دامنه و مرورگر از هم جدا هستند. مسیرهای `src/app` فقط پوسته‌اند و منطق
+درونشان نیست.
+
 ```text
 src/
-├── app/                         # مسیرها و route handlerها
-│   ├── api/                     # نقاط پایانی REST
-│   ├── campaigns/               # کمپین‌های پیامکی
-│   ├── customers/               # فهرست و پروندهٔ مشتری
-│   ├── followups/               # پیگیری‌ها و یادآورها
-│   ├── medicines/               # انبار دارو
-│   ├── prescriptions/           # گردش کار نسخه
-│   ├── reports/                 # تحلیل و گزارش
-│   ├── sales/                   # صندوق فروش
-│   ├── globals.css              # استایل‌های سراسری
-│   ├── layout.tsx               # چیدمان ریشه (RTL)
-│   └── page.tsx                 # داشبورد
-├── components/
-│   ├── dashboard/               # نمودارهای داشبورد و گزارش
-│   ├── layout/                  # ناوبری و چیدمان مشترک
-│   ├── medicines/               # اجزای تعاملی انبار
-│   └── shared/                  # اجزای پایهٔ رابط و مجموعهٔ آیکون
-├── db/
-│   ├── index.ts                 # کلاینت و استخر اتصال
-│   └── schema.ts                # جداول و تایپ‌های Drizzle
-└── lib/
-    ├── services/                # پرس‌وجوهای سمت سرور
-    ├── format.ts                # قالب‌بندی تاریخ، عدد، مبلغ و وضعیت
-    └── seed.ts                  # داده نمونهٔ توسعه
-docs/screenshots/                # تصاویر این README
+├── app/                          # فقط مسیر و پوستهٔ صفحه (App Router)
+│   ├── api/                      # نقاط پایانی REST، هر فایل چند خط نازک
+│   │   ├── campaigns/            # GET/POST و GET/PATCH/DELETE با [id]
+│   │   ├── customers/
+│   │   ├── interactions/
+│   │   ├── medicines/
+│   │   ├── prescriptions/
+│   │   ├── sales/
+│   │   ├── health/               # بررسی سلامت سرویس و اتصال دیتابیس
+│   │   └── seed/                 # داده نمونه (فقط دمو، بدون احراز هویت)
+│   ├── campaigns/ customers/ followups/ medicines/
+│   ├── prescriptions/ reports/ sales/
+│   ├── layout.tsx                # چیدمان ریشه (RTL + فونت وزیرمتن)
+│   └── page.tsx                  # داشبورد
+│
+├── features/                     # هر قابلیت: صفحه + فرم‌ها + ثابت‌های همان دامنه
+│   ├── campaigns/
+│   │   ├── components/CampaignsScreen.tsx
+│   │   ├── components/CampaignFormModal.tsx
+│   │   └── constants.ts          # کانال‌ها، وضعیت‌ها، تایپ فرم
+│   ├── customers/                # CustomersScreen، CustomerProfileScreen، CustomerFormModal
+│   ├── dashboard/                # DashboardScreen + panels.tsx (Kpi و Section)
+│   ├── followups/                # FollowupsScreen، FollowupFormModal، constants
+│   ├── medicines/                # MedicinesScreen، MedicineFormModal، constants
+│   ├── prescriptions/            # PrescriptionsScreen، PrescriptionFormModal، constants
+│   ├── reports/                  # ReportsScreen + Panel
+│   └── sales/                    # SalesScreen، SaleReceiptModal، constants
+│
+├── components/                   # اجزای مشترک و بدون وابستگی به دامنه
+│   ├── charts/                   # BarChart، Donut، HBars (SVG خالص)
+│   ├── shell/Sidebar.tsx         # ناوبری اصلی
+│   └── ui/                       # primitives.tsx و مجموعهٔ آیکون
+│
+├── lib/
+│   ├── services/                 # لایهٔ سرور: Drizzle، تراکنش‌ها، پرس‌وجوها
+│   │   ├── queries.ts            # queryRows مشترک
+│   │   ├── customers.ts medicines.ts prescriptions.ts
+│   │   ├── sales.ts interactions.ts campaigns.ts
+│   │   └── dashboard.ts reports.ts
+│   ├── domain/audiences.ts       # قواعد خالص دامنه (گروه‌های مخاطب کمپین)
+│   ├── http/api.ts               # پاسخ‌های استاندارد JSON و خطا
+│   ├── api/                      # کلاینت مرورگر و DTOها
+│   │   ├── client.ts             # api.get/post/patch/delete
+│   │   └── types.ts              # CustomerDto، MedicineDto، …
+│   ├── format/index.ts           # قالب‌بندی تاریخ شمسی، عدد، مبلغ، وضعیت
+│   └── seed/                     # index.ts (اجرای seed) + dataset.ts (داده خالص)
+│
+├── hooks/use-api-resource.ts     # بارگذاری داده در کلاینت با abort و refresh
+├── db/                           # index.ts (کلاینت) + schema.ts (جداول Drizzle)
+└── styles/globals.css            # توکن‌های Tailwind و استایل پایه
+
+migrations/                       # محل فایل‌های مهاجرت Drizzle
+docs/screenshots/                 # تصاویر همین README
 ```
 
----
+**قرارداد لایه‌ها**
+
+| لایه | مسئولیت | نمونه |
+| --- | --- | --- |
+| `app/**/page.tsx` | فقط تعریف مسیر و پاس دادن پارامترها | `medicines/page.tsx` → `initialFilter` |
+| `features/**` | UI، فرم‌ها و ثابت‌های همان قابلیت | `MedicinesScreen` + `MedicineFormModal` |
+| `app/api/**/route.ts` | اعتبارسنجی ورودی و پاسخ HTTP | حداکثر ~۲۵ خط، بدون Drizzle |
+| `lib/services/**` | دسترسی داده و تراکنش‌ها | صدور فاکتور، تحویل نسخه |
+| `lib/domain/**` | قواعد خالص و قابل تست | `optInFilter`، `AUDIENCES` |
+| `hooks` + `lib/api` | ارتباط مرورگر با API | `useApiResource` + `api.patch` |
+
 
 ## راه‌اندازی سریع
 
@@ -165,7 +207,7 @@ npm run dev
 | `npm run start` | اجرای نسخهٔ تولیدی |
 | `npm run lint` | اجرای ESLint |
 | `npm run typecheck` | بررسی تایپ‌ها بدون تولید فایل |
-| `npm run db:generate` | تولید فایل‌های مهاجرت Drizzle |
+| `npm run db:generate` | تولید فایل‌های مهاجرت Drizzle در `migrations/` |
 | `npm run db:push` | اعمال اسکیما روی پایگاه داده |
 | `npm run db:studio` | باز کردن Drizzle Studio |
 
@@ -173,7 +215,7 @@ npm run dev
 
 ## داده نمونه
 
-`src/lib/seed.ts` داده‌ای قطعی (deterministic) می‌سازد تا نمایش‌ها و اسکرین‌شات‌ها تکرارپذیر باشند:
+`src/lib/seed/` (پوشهٔ `dataset.ts` برای داده و `index.ts` برای اجرا) داده‌ای قطعی (deterministic) می‌سازد تا نمایش‌ها و اسکرین‌شات‌ها تکرارپذیر باشند:
 
 - ۱۷ پروندهٔ بیمار، ۲۶ قلم دارو، ۱۵۰ فاکتور در بازهٔ ۱۸۰ روز، ۱۶ نسخه، ۱۴ پیگیری و ۴ کمپین.
 - سه پرونده عمداً کم‌تحرک‌اند تا گزارش «کاندید کمپین بازگشت» داده داشته باشد.
@@ -183,10 +225,13 @@ npm run dev
 
 ## یادداشت‌های معماری
 
-- `src/app` از قرارداد App Router پیروی می‌کند؛ فایل‌های `page.tsx` نما و `route.ts` نقاط پایانی HTTP هستند.
-- اجزای نمایشی مشترک در `src/components/shared` قرار دارند؛ اجزای اختصاصی هر قابلیت نزدیک همان قابلیت می‌مانند.
+- `src/app` فقط مسیرها را تعریف می‌کند؛ همهٔ صفحه‌ها نازک‌اند و منطق در `src/features` است.
+- هر قابلیت (`features/*`) صفحه، فرم‌های همان دامنه و ثابت‌هایش را کنار هم نگه می‌دارد.
+- اجزای مشترک و بی‌دامنه در `src/components` هستند؛ چیزی که فقط یک قابلیت می‌خواهد در خودش می‌ماند.
 - اسکیمای پایگاه داده فقط در `src/db/schema.ts` تعریف می‌شود.
-- دسترسی به داده و پرس‌وجوهای گزارشی از لایهٔ نمایش جدا هستند (`src/lib/services`).
+- همهٔ دسترسی داده در `src/lib/services` است؛ route handlerها فقط ورودی را می‌خوانند و پاسخ می‌سازند.
+- نوشتن‌های چندمرحله‌ای (فاکتور، تحویل نسخه، ارسال کمپین) تنها در سرویس‌ها و درون تراکنش انجام می‌شود.
+- سمت مرورگر با `useApiResource` و `api` کار می‌کند؛ fetch خام و تایپ‌های دستی تکرار نمی‌شوند.
 - `DATABASE_URL` از محیط خوانده می‌شود؛ فایل `.env` و اطلاعات واقعی را commit نکنید.
 - نمودارها بدون کتابخانهٔ خارجی با SVG/CSS ساخته شده‌اند تا حجم باندل و وابستگی‌ها کم بماند.
 

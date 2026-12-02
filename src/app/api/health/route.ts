@@ -1,4 +1,4 @@
-/** Lightweight database connectivity check for local development and deployment monitoring. */
+/** Lightweight database connectivity check for local development and monitoring. */
 
 import { db } from "@/db";
 import { sql } from "drizzle-orm";
