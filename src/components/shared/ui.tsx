@@ -3,6 +3,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { Icon } from "@/components/shared/Icon";
 
 /* --------------------------------- Card -------------------------------- */
 export function Card({
@@ -122,8 +123,16 @@ export function Modal({
 }) {
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-900/45 p-4 backdrop-blur-sm">
+    <div
+      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-900/45 p-4 backdrop-blur-sm"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
         className={`fade-in my-8 w-full ${
           wide ? "max-w-4xl" : "max-w-2xl"
         } rounded-2xl bg-white shadow-2xl`}
@@ -132,9 +141,10 @@ export function Modal({
           <h3 className="text-lg font-extrabold text-slate-800">{title}</h3>
           <button
             onClick={onClose}
+            aria-label="بستن"
             className="grid h-8 w-8 place-items-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
           >
-            ✕
+            <Icon name="close" size={16} />
           </button>
         </div>
         <div className="px-6 py-5">{children}</div>
@@ -206,7 +216,9 @@ export function Select(
 export function EmptyState({ text }: { text: string }) {
   return (
     <div className="grid place-items-center gap-2 rounded-2xl border border-dashed border-slate-300 bg-white/60 px-6 py-14 text-center">
-      <span className="text-3xl">🗂️</span>
+      <span className="grid h-12 w-12 place-items-center rounded-2xl bg-slate-100 text-slate-400">
+        <Icon name="folder" size={22} />
+      </span>
       <p className="text-sm text-slate-500">{text}</p>
     </div>
   );

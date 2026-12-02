@@ -14,6 +14,7 @@ import {
   Textarea,
 } from "@/components/shared/ui";
 import { faDate, faNumber, statusTone } from "@/lib/format";
+import { Icon, type IconName } from "@/components/shared/Icon";
 
 type Campaign = {
   id: number;
@@ -56,7 +57,9 @@ export default function CampaignsPage() {
   }, []);
 
   useEffect(() => {
-    load();
+    /* شروع بارگذاری بیرون از بدنهٔ اثر تا setState سنکرون رخ ندهد */
+    const t = setTimeout(() => void load(), 0);
+    return () => clearTimeout(t);
   }, [load]);
 
   async function send(c: Campaign) {
@@ -67,7 +70,7 @@ export default function CampaignsPage() {
       body: JSON.stringify({ action: "send" }),
     });
     const data = await res.json();
-    alert(`کمپین برای ${data.sentCount} مشتری ارسال شد ✅`);
+    alert(`کمپین برای ${data.sentCount} مشتری ارسال شد`);
     load();
   }
 
@@ -101,8 +104,8 @@ export default function CampaignsPage() {
   return (
     <div className="mx-auto max-w-6xl">
       <PageHeader
-        title="کمپین‌های بازاریابی"
-        subtitle="ارسال پیامک گروهی به مشتریان هدف بر اساس سطح وفاداری و سوابق پزشکی"
+        title="کمپین‌های پیامکی"
+        subtitle="ارسال گروهی پیام بر اساس سطح وفاداری، بیمه و سوابق دارویی"
         action={
           <Button
             onClick={() => {
@@ -110,29 +113,29 @@ export default function CampaignsPage() {
               setOpen(true);
             }}
           >
-            ＋ کمپین جدید
+            کمپین جدید
           </Button>
         }
       />
 
       <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
         {[
-          { l: "کل کمپین‌ها", v: faNumber(rows.length), i: "📣" },
+          { l: "کل کمپین‌ها", v: faNumber(rows.length), i: "megaphone" },
           {
             l: "ارسال شده",
             v: faNumber(rows.filter((r) => r.status === "ارسال شده").length),
-            i: "✅",
+            i: "check",
           },
-          { l: "مجموع پیام‌ها", v: faNumber(totalSent), i: "📩" },
+          { l: "مجموع پیام‌ها", v: faNumber(totalSent), i: "sms" },
           {
             l: "مخاطب فعال",
             v: faNumber(counts["همه مشتریان"] ?? 0),
-            i: "👥",
+            i: "users",
           },
         ].map((s) => (
           <div key={s.l} className="card flex items-center gap-3 p-4">
-            <span className="grid h-10 w-10 place-items-center rounded-xl bg-teal-50 text-lg">
-              {s.i}
+            <span className="grid h-10 w-10 place-items-center rounded-xl bg-teal-50 text-teal-600">
+              <Icon name={s.i as IconName} size={18} />
             </span>
             <div>
               <p className="text-[11px] text-slate-500">{s.l}</p>

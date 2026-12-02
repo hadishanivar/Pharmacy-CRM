@@ -13,6 +13,7 @@ import {
   Select,
 } from "@/components/shared/ui";
 import { daysFromNow, faDate, faNumber, shortMoney, toman } from "@/lib/format";
+import { Icon, type IconName } from "@/components/shared/Icon";
 
 type Medicine = {
   id: number;
@@ -162,7 +163,7 @@ export default function MedicinesClient({
 
   const FILTERS = [
     { v: "", l: "همه اقلام" },
-    { v: "low", l: "رو به اتمام" },
+    { v: "low", l: "زیر نقطهٔ سفارش" },
     { v: "expiring", l: "نزدیک انقضا" },
   ];
 
@@ -170,20 +171,20 @@ export default function MedicinesClient({
     <div className="mx-auto max-w-7xl">
       <PageHeader
         title="انبار دارو"
-        subtitle="مدیریت موجودی، قیمت، تاریخ انقضا و نقطه سفارش"
-        action={<Button onClick={openNew}>＋ افزودن قلم جدید</Button>}
+        subtitle="کنترل موجودی، قیمت‌گذاری، تاریخ انقضا و نقطهٔ سفارش مجدد"
+        action={<Button onClick={openNew}>افزودن قلم جدید</Button>}
       />
 
       <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
         {[
-          { l: "تعداد اقلام", v: faNumber(stats.count), i: "💊" },
-          { l: "ارزش موجودی", v: `${shortMoney(stats.value)} تومان`, i: "🏷️" },
-          { l: "رو به اتمام", v: faNumber(stats.low), i: "⚠️" },
-          { l: "نیازمند نسخه", v: faNumber(stats.rx), i: "📄" },
+          { l: "اقلام فهرست", v: faNumber(stats.count), i: "pill" },
+          { l: "ارزش انبار", v: `${shortMoney(stats.value)} تومان`, i: "tag" },
+          { l: "زیر نقطهٔ سفارش", v: faNumber(stats.low), i: "alert" },
+          { l: "نیازمند نسخه", v: faNumber(stats.rx), i: "prescription" },
         ].map((s) => (
           <div key={s.l} className="card flex items-center gap-3 p-4">
-            <span className="grid h-10 w-10 place-items-center rounded-xl bg-teal-50 text-lg">
-              {s.i}
+            <span className="grid h-10 w-10 place-items-center rounded-xl bg-teal-50 text-teal-600">
+              <Icon name={s.i as IconName} size={18} />
             </span>
             <div>
               <p className="text-[11px] text-slate-500">{s.l}</p>
@@ -197,7 +198,7 @@ export default function MedicinesClient({
         <input
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          placeholder="جستجوی نام دارو، نام ژنریک یا بارکد..."
+          placeholder="جستجو بر اساس نام تجاری، ژنریک یا بارکد"
           className="min-w-[220px] flex-1 rounded-xl border border-slate-200 px-4 py-2.5 text-sm outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-100"
         />
         <select

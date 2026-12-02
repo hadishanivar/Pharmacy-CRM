@@ -5,6 +5,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Badge, Button, Modal, PageHeader } from "@/components/shared/ui";
 import { faDateTime, faNumber, shortMoney, toman } from "@/lib/format";
+import { Icon } from "@/components/shared/Icon";
 
 type Medicine = {
   id: number;
@@ -66,13 +67,20 @@ export default function SalesPage() {
   }, []);
 
   useEffect(() => {
-    fetch("/api/medicines")
+    const ac = new AbortController();
+    fetch("/api/medicines", { signal: ac.signal })
       .then((r) => r.json())
-      .then((d) => setMedicines(d.medicines ?? []));
-    fetch("/api/customers")
+      .then((d) => setMedicines(d.medicines ?? []))
+      .catch(() => undefined);
+    fetch("/api/customers", { signal: ac.signal })
       .then((r) => r.json())
-      .then((d) => setCustomers(d.customers ?? []));
-    loadSales();
+      .then((d) => setCustomers(d.customers ?? []))
+      .catch(() => undefined);
+    const t = setTimeout(() => void loadSales(), 0);
+    return () => {
+      ac.abort();
+      clearTimeout(t);
+    };
   }, [loadSales]);
 
   const filtered = useMemo(() => {
@@ -160,7 +168,7 @@ export default function SalesPage() {
             <input
               value={q}
               onChange={(e) => setQ(e.target.value)}
-              placeholder="🔍 جستجوی دارو برای افزودن به سبد..."
+              placeholder="جستجوی دارو برای افزودن به سبد..."
               className="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-100"
             />
           </div>
@@ -174,7 +182,9 @@ export default function SalesPage() {
                 className="card group p-4 text-right transition hover:-translate-y-0.5 hover:ring-2 hover:ring-teal-300 disabled:opacity-40"
               >
                 <div className="flex items-start justify-between gap-2">
-                  <span className="text-lg">💊</span>
+                  <span className="grid h-8 w-8 place-items-center rounded-lg bg-teal-50 text-teal-600">
+                    <Icon name="pill" size={16} />
+                  </span>
                   {m.requiresPrescription ? (
                     <Badge tone="indigo">نسخه‌ای</Badge>
                   ) : (
@@ -204,8 +214,9 @@ export default function SalesPage() {
 
         <div className="lg:sticky lg:top-6 lg:h-fit">
           <div className="card p-5">
-            <h2 className="mb-3 text-sm font-extrabold text-slate-800">
-              🛒 سبد فروش ({faNumber(cart.length)})
+            <h2 className="mb-3 flex items-center gap-2 text-sm font-extrabold text-slate-800">
+              <Icon name="cart" size={17} />
+              سبد فروش ({faNumber(cart.length)})
             </h2>
 
             <select
@@ -223,7 +234,7 @@ export default function SalesPage() {
 
             {selectedCustomer ? (
               <p className="mb-3 rounded-xl bg-teal-50 px-3 py-2 text-[11px] text-teal-700">
-                امتیاز فعلی: {faNumber(selectedCustomer.loyaltyPoints)} ⭐
+                امتیاز فعلی: {faNumber(selectedCustomer.loyaltyPoints)}
               </p>
             ) : null}
 
@@ -239,9 +250,10 @@ export default function SalesPage() {
                     <p className="text-xs font-bold text-slate-700">{c.name}</p>
                     <button
                       onClick={() => setQty(c.id, 0)}
-                      className="text-[11px] font-bold text-rose-500"
+                      aria-label="حذف از سبد"
+                      className="grid h-6 w-6 place-items-center rounded-md text-rose-500 transition hover:bg-rose-50"
                     >
-                      ✕
+                      <Icon name="close" size={13} />
                     </button>
                   </div>
                   <div className="mt-2 flex items-center justify-between">
@@ -304,7 +316,7 @@ export default function SalesPage() {
               </div>
               {customerId ? (
                 <p className="text-[11px] text-amber-600">
-                  ⭐ {faNumber(points)} امتیاز به مشتری اضافه می‌شود
+                  به مشتری {faNumber(points)} امتیاز اضافه می‌شود
                 </p>
               ) : null}
             </div>
@@ -321,8 +333,11 @@ export default function SalesPage() {
       </div>
 
       <div className="card mt-6 p-5">
-        <h2 className="mb-4 text-sm font-extrabold text-slate-800">آخرین فاکتورها</h2>
-        <div className="overflow-x-auto">
+        <h2 className="mb-4 flex items-center gap-2 text-sm font-extrabold text-slate-800">
+          <Icon name="receipt" size={17} />
+          آخرین فاکتورها
+        </h2>
+        <div className="max-h-[520px] overflow-auto">
           <table className="w-full min-w-[800px] text-right text-sm">
             <thead className="text-[11px] text-slate-400">
               <tr>
@@ -372,17 +387,19 @@ export default function SalesPage() {
       <Modal
         open={!!receipt}
         onClose={() => setReceipt(null)}
-        title="فاکتور با موفقیت ثبت شد ✅"
+        title="فاکتور با موفقیت ثبت شد"
       >
         <div className="grid place-items-center gap-3 py-6 text-center">
-          <span className="text-5xl">🧾</span>
+          <span className="grid h-14 w-14 place-items-center rounded-2xl bg-teal-50 text-teal-600">
+            <Icon name="receipt" size={28} />
+          </span>
           <p className="text-sm text-slate-600">
             مبلغ دریافتی:{" "}
             <b className="text-teal-700">{toman(receipt?.amount ?? 0)}</b>
           </p>
           {receipt?.points ? (
             <p className="text-xs text-amber-600">
-              ⭐ {faNumber(receipt.points)} امتیاز به حساب مشتری افزوده شد
+              {faNumber(receipt.points)} امتیاز به حساب مشتری افزوده شد
             </p>
           ) : null}
           <p className="text-[11px] text-slate-400">

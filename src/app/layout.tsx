@@ -1,22 +1,30 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import Sidebar from "@/components/layout/Sidebar";
+import "@fontsource-variable/vazirmatn";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "CRM داروخانه مهر",
-  description: "سامانه مدیریت ارتباط با مشتریان، نسخه‌ها و انبار داروخانه",
+  title: {
+    default: "داروخانه مهر | سامانه CRM",
+    template: "%s | داروخانه مهر",
+  },
+  description:
+    "سامانه یکپارچه مدیریت ارتباط با مشتریان، نسخه‌ها، صندوق فروش و انبار داروخانه مهر",
+  applicationName: "CRM داروخانه مهر",
+};
+
+export const viewport: Viewport = {
+  themeColor: "#0f766e",
+  width: "device-width",
+  initialScale: 1,
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="fa" dir="rtl">
       <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link
-          rel="stylesheet"
-          href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;700;800&display=swap"
-        />
+        <meta name="color-scheme" content="light" />
       </head>
       <body className="text-slate-800 antialiased">
         <div className="flex min-h-screen flex-col lg:flex-row">

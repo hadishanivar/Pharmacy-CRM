@@ -7,6 +7,7 @@ import {
 } from "@/components/shared/ui";
 import { faDate, faNumber, shortMoney, tierTone, toman } from "@/lib/format";
 import { getReports } from "@/lib/services/queries";
+import { Icon, type IconName } from "@/components/shared/Icon";
 
 export const dynamic = "force-dynamic";
 
@@ -32,10 +33,15 @@ function Panel({
 export default async function ReportsPage() {
   const r = await getReports();
 
+  const currentMonthKey = new Date().toISOString().slice(0, 7);
   const monthly = r.monthly.map((m) => ({
-    label: monthFmt.format(new Date(`${m.month}-02`)),
+    label:
+      m.month === currentMonthKey
+        ? `${monthFmt.format(new Date(`${m.month}-02`))}*`
+        : monthFmt.format(new Date(`${m.month}-02`)),
     value: Number(m.total),
   }));
+  const hasPartialMonth = r.monthly.some((m) => m.month === currentMonthKey);
 
   const totalRevenue = r.monthly.reduce((a, m) => a + Number(m.total), 0);
   const totalInvoices = r.monthly.reduce((a, m) => a + Number(m.cnt), 0);
@@ -57,18 +63,18 @@ export default async function ReportsPage() {
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {[
-          { l: "درآمد ۶ ماه اخیر", v: `${shortMoney(totalRevenue)} تومان`, i: "💰" },
-          { l: "تعداد فاکتور", v: faNumber(totalInvoices), i: "🧾" },
+          { l: "درآمد ۶ ماه گذشته", v: `${shortMoney(totalRevenue)} تومان`, i: "money" },
+          { l: "تعداد فاکتور", v: faNumber(totalInvoices), i: "receipt" },
           {
-            l: "میانگین فاکتور",
+            l: "میانگین هر فاکتور",
             v: `${shortMoney(totalInvoices ? totalRevenue / totalInvoices : 0)} تومان`,
-            i: "📊",
+            i: "chart",
           },
-          { l: "مشتریان کم‌تحرک", v: faNumber(r.inactive.length), i: "😴" },
+          { l: "مشتریان کم‌تحرک", v: faNumber(r.inactive.length), i: "moon" },
         ].map((s) => (
           <div key={s.l} className="card flex items-center gap-3 p-4">
-            <span className="grid h-10 w-10 place-items-center rounded-xl bg-teal-50 text-lg">
-              {s.i}
+            <span className="grid h-10 w-10 place-items-center rounded-xl bg-teal-50 text-teal-600">
+              <Icon name={s.i as IconName} size={18} />
             </span>
             <div className="min-w-0">
               <p className="text-[11px] text-slate-500">{s.l}</p>
@@ -81,6 +87,11 @@ export default async function ReportsPage() {
       <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-3">
         <Panel title="درآمد ماهانه (۶ ماه گذشته)" className="lg:col-span-2">
           <BarChart data={monthly} />
+          {hasPartialMonth ? (
+            <p className="mt-3 text-[11px] text-slate-400">
+              * ماه جاری در حال تکمیل است و رقم آن با ماه‌های کامل قابل مقایسه نیست.
+            </p>
+          ) : null}
         </Panel>
         <Panel title="ترکیب باشگاه مشتریان">
           <Donut
@@ -205,7 +216,7 @@ export default async function ReportsPage() {
       </div>
 
       <div className="mt-4">
-        <Panel title="😴 مشتریان بدون خرید در ۳۰ روز اخیر — کاندید کمپین بازگشت">
+        <Panel title="مشتریان بدون خرید در ۳۰ روز گذشته — کاندید کمپین بازگشت">
           <div className="flex flex-wrap gap-3">
             {r.inactive.map((c) => (
               <Link
@@ -218,13 +229,13 @@ export default async function ReportsPage() {
                   <p className="text-xs font-bold text-slate-700">{c.full_name}</p>
                   <p className="font-mono text-[11px] text-slate-400">{c.phone}</p>
                   <p className="text-[10px] text-slate-400">
-                    آخرین خرید: {c.last_visit_at ? faDate(c.last_visit_at) : "بدون سابقه"}
+                    آخرین خرید: {c.last_visit_at ? faDate(c.last_visit_at) : "بدون خرید"}
                   </p>
                 </div>
               </Link>
             ))}
             {r.inactive.length === 0 && (
-              <p className="text-xs text-slate-400">همه مشتریان فعال هستند 🎉</p>
+              <p className="text-xs text-slate-400">همه مشتریان فعال هستند</p>
             )}
           </div>
         </Panel>

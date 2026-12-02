@@ -45,6 +45,9 @@ const CUSTOMERS = [
   ["رضا موسوی", "09121112222", "مرد", "1983-10-28", "بیمه سلامت", "رفلاکس معده", "—", "خرید اینترنتی"],
   ["طاهره عبدی", "09371119988", "زن", "1955-03-16", "تأمین اجتماعی", "دیابت، نارسایی قلبی", "پنی‌سیلین", "همراه بیمار پیگیری می‌کند"],
   ["کاوه ابراهیمی", "09128889900", "مرد", "1987-01-11", "آزاد", "—", "—", "مدیر شرکت، خرید عمده مکمل"],
+  ["شیرین کاظمی", "09120001122", "زن", "1979-02-23", "بیمه سلامت", "فشار خون بالا", "—", "چند ماه است مراجعه نکرده؛ کاندید پیگیری"],
+  ["بابک شریفی", "09123334455", "مرد", "1969-09-14", "تأمین اجتماعی", "دیابت نوع ۲", "—", "خرید دارو را به داروخانه دیگری منتقل کرده"],
+  ["مینا احمدی", "09354445566", "زن", "1993-07-02", "آزاد", "—", "پنی‌سیلین", "مهاجرت موقت؛ نیازمند تماس بازگشت"],
 ];
 
 const MEDICINES: [string, string, string, string, string, number, number, number, number, boolean][] = [
@@ -145,12 +148,16 @@ export async function runSeed() {
   type Totals = { spent: number; visits: number; last: Date | null };
   const totals = new Map<number, Totals>();
 
-  for (let i = 0; i < 70; i++) {
-    const daysAgo = Math.floor(rand() * 34);
+  /* ۱۵۰ فاکتور در ۱۸۰ روز، با وزن بیشتر برای هفته‌های اخیر تا روند نمودارها واقعی باشد */
+  for (let i = 0; i < 150; i++) {
+    const r = rand();
+    const daysAgo = i < 2 ? 0 : Math.floor(Math.pow(r, 1.8) * 178) + 2;
     const createdAt = shift(-daysAgo);
     createdAt.setHours(9 + Math.floor(rand() * 11), Math.floor(rand() * 60), 0, 0);
 
-    const customer = customerRows[Math.floor(rand() * customerRows.length)];
+    /* سه پرونده آخر عمداً کم‌تحرک‌اند تا گزارش «کاندید کمپین بازگشت» داده داشته باشد */
+    const activeRows = customerRows.slice(0, customerRows.length - 3);
+    const customer = activeRows[Math.floor(rand() * activeRows.length)];
     const itemCount = 1 + Math.floor(rand() * 4);
     const picked = new Set<number>();
     const items: {
@@ -210,6 +217,19 @@ export async function runSeed() {
       visits: prev.visits + 1,
       last: !prev.last || createdAt > prev.last ? createdAt : prev.last,
     });
+  }
+
+  /* رول‌آپ خرید برای سه پرونده کم‌تحرک که فاکتوری در بازه فروش ندارند */
+  {
+    const churned = customerRows.slice(-3);
+    const gaps = [68, 94, 126];
+    for (let ci = 0; ci < churned.length; ci++) {
+      totals.set(churned[ci].id, {
+        spent: Math.round((0.8 + rand() * 2.4) * 1_000_000),
+        visits: 2 + Math.floor(rand() * 6),
+        last: shift(-gaps[ci]),
+      });
+    }
   }
 
   for (const [customerId, t] of totals) {
@@ -286,17 +306,35 @@ export async function runSeed() {
     "مشاوره مصرف مکمل",
     "یادآوری تست قند خون",
   ];
+  const followUpMessages: Record<string, string> = {
+    "یادآوری تمدید نسخه ماهانه":
+      "نسخه ماهانه شما در حال اتمام است؛ برای تمدید و تحویل دارو با داروخانه تماس بگیرید.",
+    "پیگیری عوارض دارویی":
+      "پس از شروع داروی جدید، وضعیت علائم و هرگونه عارضه را بررسی و در پرونده ثبت کنید.",
+    "اطلاع‌رسانی رسیدن داروی سفارشی":
+      "داروی سفارشی شما موجود شد؛ تا پایان هفته برای تحویل مراجعه کنید.",
+    "تبریک تولد و ارسال کد تخفیف":
+      "کد تخفیف تولد برای خرید بعدی فعال شد؛ در فاکتور بعدی اعمال می‌شود.",
+    "مشاوره مصرف مکمل":
+      "دوز و زمان مصرف مکمل‌ها را بازبینی و تداخل احتمالی را بررسی کنید.",
+    "یادآوری تست قند خون":
+      "زمان انجام تست قند خون و ارائه نتیجه برای تنظیم دوز دارو فرا رسیده است.",
+  };
+
+  /* دو پیگیری سررسید امروز برای نمایش صف کاری واقعی در داشبورد */
+  const duePlan = [0, 0, 2, -1, -3, 5, 7, 1, -2, 4, 9, -6, 11, 3];
+
   await db.insert(interactions).values(
-    Array.from({ length: 14 }).map((_, i) => {
+    duePlan.map((offset, i) => {
       const customer = customerRows[Math.floor(rand() * customerRows.length)];
-      const due = shift(Math.floor(rand() * 14) - 5);
-      const done = rand() > 0.6;
+      const subject = subjects[i % subjects.length];
+      const done = i > 5 && rand() > 0.55;
       return {
         customerId: customer.id,
         type: followTypes[i % followTypes.length],
-        subject: subjects[i % subjects.length],
-        message: "تماس با بیمار جهت پیگیری وضعیت درمان و مصرف صحیح دارو.",
-        dueDate: iso(due),
+        subject,
+        message: followUpMessages[subject] ?? "پیگیری وضعیت درمان و مصرف صحیح دارو.",
+        dueDate: iso(shift(offset)),
         status: done ? "انجام شد" : "باز",
         assignedTo: ["دکتر سارا رضایی", "دکتر امین فرهادی", "خانم نیکو"][
           Math.floor(rand() * 3)

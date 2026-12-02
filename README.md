@@ -1,159 +1,222 @@
-# Pharmacy CRM System
+# CRM داروخانه مهر
 
-A pharmacy operations and customer relationship management dashboard built with **Next.js App Router**, **React**, **TypeScript**, **PostgreSQL**, and **Drizzle ORM**. The interface is Persian-first and includes customer management, medicine inventory, prescriptions, sales, follow-ups, campaigns, and reports.
+سامانه یکپارچه **مدیریت ارتباط با مشتریان، نسخه‌ها، صندوق فروش و انبار داروخانه** — ساخته‌شده با Next.js App Router، React، TypeScript، PostgreSQL و Drizzle ORM. رابط کاربری فارسی و راست‌به‌چپ است و برای گردش کار روزمرهٔ داروخانه طراحی شده است: از پذیرش نسخه تا تحویل دارو، پیگیری بیمار و کمپین بازگشت مشتری.
 
-> **Project status:** This repository is prepared for development and portfolio review. Before deploying it with real customer or patient data, complete a security review, configure authentication/authorization, and disable or protect demo-data endpoints.
+<p align="center">
+  <img src="docs/screenshots/01-dashboard.jpg" alt="داشبورد داروخانه" width="100%" />
+</p>
 
-## Features
+> **وضعیت پروژه:** این مخزن برای توسعه، بازبینی و ارائهٔ نمونه آماده است. پیش از استفاده با داده واقعی بیماران، احراز هویت و کنترل دسترسی را اضافه کنید، نقاط پایانی داده نمونه (`POST /api/seed`) را غیرفعال یا محافظت کنید و الزامات حفاظت از دادهٔ سلامت را بررسی کنید.
 
-- **Dashboard:** operational KPIs and activity summaries.
-- **Customers:** searchable customer directory and customer profiles.
-- **Medicine inventory:** stock levels, reorder thresholds, expiry monitoring, and stock adjustments.
-- **Prescriptions:** prescription records and dispensing workflow.
-- **Sales:** point-of-sale workflow, line items, inventory changes, and loyalty points.
-- **Follow-ups:** customer interactions, due dates, and completion status.
-- **Campaigns:** campaign management and audience summaries.
-- **Reports:** business and customer analytics.
-- **Database health check:** `GET /api/health` verifies PostgreSQL connectivity.
+---
 
-## Tech stack
+## نمای کلی محصول
 
-| Area | Technology |
+| | |
 | --- | --- |
-| Framework | Next.js App Router |
-| UI | React, TypeScript, Tailwind CSS |
-| Database | PostgreSQL |
-| ORM / schema | Drizzle ORM and Drizzle Kit |
-| Runtime | Node.js |
-| Linting | ESLint with Next.js rules |
+| **داشبورد عملیاتی** | شاخص‌های کلیدی روز (فروش، فاکتور، نسخهٔ در انتظار، کسری موجودی)، روند فروش ۱۴ روز، ترکیب وضعیت نسخه‌ها، صف پیگیری، هشدار انبار، پرفروش‌ترین اقلام، مشتریان برتر و تولدهای ماه. |
+| **پرونده مشتریان** | جستجوی زنده، فیلتر سطح وفاداری، بیمه، سوابق دارویی، حساسیت‌ها، امتیاز باشگاه و تاریخچهٔ خرید در یک پرونده. |
+| **نسخه‌ها** | چرخهٔ کامل ثبت ← آماده‌سازی ← تحویل (با صدور فاکتور، کسر انبار و افزودن امتیاز) و امکان لغو. |
+| **صندوق فروش** | جستجوی سریع دارو، سبد فروش، تخفیف، روش پرداخت، ثبت فاکتور و محاسبهٔ خودکار امتیاز باشگاه. |
+| **انبار دارو** | موجودی، قیمت، نقطهٔ سفارش مجدد، تاریخ انقضا، تفکیک نسخه‌ای/OTC و فیلترهای «زیر نقطهٔ سفارش» و «نزدیک انقضا». |
+| **پیگیری‌ها** | صف کار بر اساس سررسید (امروز، عقب‌افتاده، باز)، مسئول پیگیری و تغییر وضعیت. |
+| **کمپین‌های پیامکی** | ساخت کمپین بر اساس گروه مخاطب، کانال، متن پیام و زمان ارسال، همراه با خلاصهٔ عملکرد. |
+| **گزارش‌های تحلیلی** | درآمد ماهانه، ترکیب باشگاه مشتریان، فروش بر اساس دستهٔ دارویی، توزیع بیمه، روش‌های پرداخت، ۱۲ قلم پرفروش و کاندیدهای کمپین بازگشت. |
 
-## Requirements
+---
 
-- Node.js 20.9 or newer (use a currently supported LTS release)
-- npm
-- PostgreSQL
+## اسکرین‌شات‌ها
 
-## Getting started
+### داشبورد
 
-1. Clone the repository and enter the project directory:
+![داشبورد](docs/screenshots/01-dashboard.jpg)
 
-   ```bash
-   git clone <YOUR_REPOSITORY_URL>
-   cd pharmacy-crm-system
-   ```
+### پرونده مشتریان و پروفایل بیمار
 
-2. Install dependencies:
-
-   ```bash
-   npm install
-   ```
-
-3. Create a local environment file:
-
-   **macOS / Linux**
-   ```bash
-   cp .env.example .env
-   ```
-
-   **Windows PowerShell**
-   ```powershell
-   Copy-Item .env.example .env
-   ```
-
-4. Create a PostgreSQL database named `pharmacy_crm` (or update `DATABASE_URL` in `.env`). Example using `psql`:
-
-   ```sql
-   CREATE DATABASE pharmacy_crm;
-   ```
-
-5. Push the current Drizzle schema to the configured database:
-
-   ```bash
-   npm run db:push
-   ```
-
-6. Start the development server:
-
-   ```bash
-   npm run dev
-   ```
-
-7. Open [http://localhost:3000](http://localhost:3000).
-
-The demo seed endpoint is `POST /api/seed`. Use it only with a development database. It is not protected by authentication in this project and should be disabled or secured before any public deployment.
-
-## Useful scripts
-
-| Command | Purpose |
+| فهرست مشتریان | پروندهٔ بیمار |
 | --- | --- |
-| `npm run dev` | Start the local development server |
-| `npm run build` | Create a production build |
-| `npm run start` | Serve the production build |
-| `npm run lint` | Run ESLint |
-| `npm run typecheck` | Run the TypeScript compiler without emitting files |
-| `npm run db:generate` | Generate Drizzle SQL migration files |
-| `npm run db:push` | Apply the current schema to the configured database |
-| `npm run db:studio` | Open Drizzle Studio |
+| ![فهرست مشتریان](docs/screenshots/02-customers.jpg) | ![پروندهٔ بیمار](docs/screenshots/03-customer-profile.jpg) |
 
-## Project structure
+### نسخه‌ها و صندوق فروش
+
+| مدیریت نسخه‌ها | صندوق فروش |
+| --- | --- |
+| ![نسخه‌ها](docs/screenshots/04-prescriptions.jpg) | ![صندوق فروش](docs/screenshots/05-sales-pos.jpg) |
+
+### انبار دارو و پیگیری‌ها
+
+| انبار دارو | پیگیری‌ها و یادآورها |
+| --- | --- |
+| ![انبار دارو](docs/screenshots/06-inventory.jpg) | ![پیگیری‌ها](docs/screenshots/07-followups.jpg) |
+
+### کمپین‌ها و گزارش‌ها
+
+| کمپین‌های پیامکی | گزارش‌های تحلیلی |
+| --- | --- |
+| ![کمپین‌ها](docs/screenshots/08-campaigns.jpg) | ![گزارش‌ها](docs/screenshots/09-reports.jpg) |
+
+### فرم‌ها و نمایش موبایل
+
+| ثبت پروندهٔ مشتری |
+| --- |
+| ![فرم مشتری جدید](docs/screenshots/10-new-customer-modal.jpg) |
+
+<p align="center">
+  <img src="docs/screenshots/11-mobile-dashboard.jpg" alt="نمای موبایل" width="300" />
+</p>
+
+> داده‌های تصاویر کاملاً نمونه (synthetic) هستند و هیچ اطلاعات واقعی بیمار در آن‌ها وجود ندارد.
+
+---
+
+## پشتهٔ فناوری
+
+| بخش | فناوری |
+| --- | --- |
+| فریم‌ورک | Next.js 16 (App Router، Turbopack) |
+| رابط کاربری | React 19، TypeScript، Tailwind CSS 4 |
+| فونت | Vazirmatn به‌صورت self-host شده (`@fontsource-variable/vazirmatn`) |
+| آیکون‌ها | مجموعهٔ SVG درون‌خطی اختصاصی (`src/components/shared/Icon.tsx`) — بدون وابستگی به ایموجی یا فونت آیکون خارجی |
+| پایگاه داده | PostgreSQL |
+| ORM / اسکیما | Drizzle ORM و Drizzle Kit |
+| اجرا | Node.js 20.9+ |
+
+طراحی بصری بر پایهٔ چند اصل ساده است: چیدمان RTL و فارسی‌محور، کارت‌های شیشه‌ای با سایهٔ ملایم، رنگ برند سبز-فیروزه‌ای (`#0f766e`)، اعداد فارسی و تاریخ شمسی در تمام صفحات، و نمایش «حالت خالی» معنادار برای هر فهرست.
+
+---
+
+## ساختار پروژه
 
 ```text
 src/
-├── app/                         # Next.js routes and route handlers
-│   ├── api/                     # REST-style API endpoints
-│   ├── campaigns/               # Campaign management page
-│   ├── customers/               # Customer directory and profile
-│   ├── followups/               # Customer follow-up workflow
-│   ├── medicines/               # Inventory page
-│   ├── prescriptions/           # Prescription workflow
-│   ├── reports/                 # Analytics and reporting
-│   ├── sales/                   # Point-of-sale workflow
-│   ├── globals.css              # Global styles
-│   ├── layout.tsx               # Root application layout
-│   └── page.tsx                 # Dashboard
+├── app/                         # مسیرها و route handlerها
+│   ├── api/                     # نقاط پایانی REST
+│   ├── campaigns/               # کمپین‌های پیامکی
+│   ├── customers/               # فهرست و پروندهٔ مشتری
+│   ├── followups/               # پیگیری‌ها و یادآورها
+│   ├── medicines/               # انبار دارو
+│   ├── prescriptions/           # گردش کار نسخه
+│   ├── reports/                 # تحلیل و گزارش
+│   ├── sales/                   # صندوق فروش
+│   ├── globals.css              # استایل‌های سراسری
+│   ├── layout.tsx               # چیدمان ریشه (RTL)
+│   └── page.tsx                 # داشبورد
 ├── components/
-│   ├── dashboard/               # Dashboard/report chart components
-│   ├── layout/                  # Shared app layout components, e.g. navigation
-│   ├── medicines/               # Inventory-specific interactive components
-│   └── shared/                  # Reusable UI primitives
+│   ├── dashboard/               # نمودارهای داشبورد و گزارش
+│   ├── layout/                  # ناوبری و چیدمان مشترک
+│   ├── medicines/               # اجزای تعاملی انبار
+│   └── shared/                  # اجزای پایهٔ رابط و مجموعهٔ آیکون
 ├── db/
-│   ├── index.ts                 # Database client and connection pool
-│   └── schema.ts                # Drizzle table definitions and inferred types
+│   ├── index.ts                 # کلاینت و استخر اتصال
+│   └── schema.ts                # جداول و تایپ‌های Drizzle
 └── lib/
-    ├── services/                # Server-side read/query services
-    ├── format.ts                # Locale, date, currency, and status formatting
-    └── seed.ts                  # Development/demo data seeding
+    ├── services/                # پرس‌وجوهای سمت سرور
+    ├── format.ts                # قالب‌بندی تاریخ، عدد، مبلغ و وضعیت
+    └── seed.ts                  # داده نمونهٔ توسعه
+docs/screenshots/                # تصاویر این README
 ```
 
-## Architecture notes
+---
 
-- `src/app` follows the Next.js App Router convention. Page files render screens; `route.ts` files expose HTTP endpoints.
-- Shared presentation components live in `src/components/shared`; route-specific components should stay near their feature area.
-- Database schema definitions are centralized in `src/db/schema.ts`.
-- Database access and reporting queries are separated from page presentation.
-- `DATABASE_URL` is read from the environment. Do not commit `.env` files or real credentials.
+## راه‌اندازی سریع
 
-## Security and production checklist
+۱. پیش‌نیازها: Node.js 20.9 یا جدیدتر، npm و یک سرور PostgreSQL.
 
-Before using real pharmacy, customer, or patient information:
+۲. نصب وابستگی‌ها:
 
-- Add authentication and role-based authorization to pages and API endpoints.
-- Protect or remove `POST /api/seed` from production deployments.
-- Validate and normalize all API request bodies on the server.
-- Review sale and prescription dispensing flows for database transaction safety and concurrency.
-- Configure backups, database access controls, HTTPS, logging, and monitoring.
-- Use synthetic data in screenshots, demos, tests, and public issues.
-- Confirm applicable privacy and healthcare data-protection requirements.
+```bash
+npm install
+```
 
-This repository's presence of an API endpoint or UI control should not be interpreted as proof that the application is production-secure or compliant with healthcare regulations.
+۳. ساخت فایل محیطی:
 
-## Contributing
+```bash
+cp .env.example .env
+```
 
-1. Create a feature branch.
-2. Keep changes focused and avoid committing secrets or real customer data.
-3. Run `npm run typecheck`, `npm run lint`, and `npm run build` before opening a pull request.
-4. Describe the problem, solution, and manual verification steps in the pull request.
+۴. ساخت پایگاه داده (مقدار `DATABASE_URL` را در صورت نیاز تغییر دهید):
 
-## License
+```sql
+CREATE DATABASE pharmacy_crm;
+```
 
-No license has been selected for this repository yet. Add a license file only after confirming that you have the right to publish the code and choosing the intended reuse terms.
+۵. اعمال اسکیما:
+
+```bash
+npm run db:push
+```
+
+۶. اجرای برنامه:
+
+```bash
+npm run dev
+```
+
+سپس [http://localhost:3000](http://localhost:3000) را باز کنید. داده نمونه در نخستین بازدید داشبورد ساخته می‌شود؛ برای بازسازی کامل داده‌ها `POST /api/seed` را صدا بزنید (فقط در محیط توسعه).
+
+---
+
+## اسکریپت‌ها
+
+| فرمان | کاربرد |
+| --- | --- |
+| `npm run dev` | اجرای سرور توسعه |
+| `npm run build` | ساخت نسخهٔ تولید |
+| `npm run start` | اجرای نسخهٔ تولیدی |
+| `npm run lint` | اجرای ESLint |
+| `npm run typecheck` | بررسی تایپ‌ها بدون تولید فایل |
+| `npm run db:generate` | تولید فایل‌های مهاجرت Drizzle |
+| `npm run db:push` | اعمال اسکیما روی پایگاه داده |
+| `npm run db:studio` | باز کردن Drizzle Studio |
+
+---
+
+## داده نمونه
+
+`src/lib/seed.ts` داده‌ای قطعی (deterministic) می‌سازد تا نمایش‌ها و اسکرین‌شات‌ها تکرارپذیر باشند:
+
+- ۱۷ پروندهٔ بیمار، ۲۶ قلم دارو، ۱۵۰ فاکتور در بازهٔ ۱۸۰ روز، ۱۶ نسخه، ۱۴ پیگیری و ۴ کمپین.
+- سه پرونده عمداً کم‌تحرک‌اند تا گزارش «کاندید کمپین بازگشت» داده داشته باشد.
+- فروش روزهای اخیر وزن بیشتری دارد تا نمودار روند فروش واقعی به نظر برسد.
+
+---
+
+## یادداشت‌های معماری
+
+- `src/app` از قرارداد App Router پیروی می‌کند؛ فایل‌های `page.tsx` نما و `route.ts` نقاط پایانی HTTP هستند.
+- اجزای نمایشی مشترک در `src/components/shared` قرار دارند؛ اجزای اختصاصی هر قابلیت نزدیک همان قابلیت می‌مانند.
+- اسکیمای پایگاه داده فقط در `src/db/schema.ts` تعریف می‌شود.
+- دسترسی به داده و پرس‌وجوهای گزارشی از لایهٔ نمایش جدا هستند (`src/lib/services`).
+- `DATABASE_URL` از محیط خوانده می‌شود؛ فایل `.env` و اطلاعات واقعی را commit نکنید.
+- نمودارها بدون کتابخانهٔ خارجی با SVG/CSS ساخته شده‌اند تا حجم باندل و وابستگی‌ها کم بماند.
+
+---
+
+## امنیت و چک‌لیست پیش از انتشار
+
+پیش از استفاده با اطلاعات واقعی داروخانه یا بیماران:
+
+- احراز هویت و مجوزهای نقش‌محور را برای صفحات و نقاط پایانی اضافه کنید.
+- `POST /api/seed` را در محیط تولید حذف یا محافظت کنید.
+- بدنهٔ همهٔ درخواست‌های API را در سمت سرور اعتبارسنجی و نرمال‌سازی کنید.
+- ثبت فروش و تحویل نسخه را از نظر تراکنش و همزمانی بررسی کنید.
+- پشتیبان‌گیری، کنترل دسترسی پایگاه داده، HTTPS، لاگ و پایش را تنظیم کنید.
+- در نمایش‌ها، آزمون‌ها و مسائل عمومی فقط از دادهٔ نمونه استفاده کنید.
+- الزامات حفاظت از داده‌های سلامت را برای حوزهٔ قضایی خود تأیید کنید.
+
+وجود یک نقطهٔ پایانی یا دکمه در رابط کاربری به‌معنای امن بودن یا انطباق با مقررات سلامت نیست.
+
+---
+
+## مشارکت
+
+۱. یک شاخهٔ ویژگی بسازید.
+۲. تغییرات را متمرکز نگه دارید و اطلاعات محرمانه یا دادهٔ واقعی مشتری commit نکنید.
+۳. پیش از ارسال Pull Request دستورهای `npm run typecheck`، `npm run lint` و `npm run build` را اجرا کنید.
+۴. مسئله، راه‌حل و مراحل بررسی دستی را در توضیح Pull Request بنویسید.
+
+---
+
+## مجوز
+
+برای این مخزن هنوز مجوزی انتخاب نشده است. پیش از انتشار کد، مالکیت آن و شرایط استفادهٔ مجدد را مشخص کنید و سپس فایل LICENSE را اضافه کنید.

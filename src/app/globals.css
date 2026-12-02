@@ -6,7 +6,25 @@
 
 html,
 body {
-  font-family: Vazirmatn, "Segoe UI", Tahoma, system-ui, sans-serif;
+  font-family: "Vazirmatn Variable", "Vazirmatn", "Segoe UI", Tahoma, system-ui, sans-serif;
+  font-feature-settings: "ss01", "ss02";
+}
+
+/* Persian UI conventions: Latin/digit runs stay LTR inside the RTL layout. */
+.num {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
+}
+
+*:focus-visible {
+  outline: 2px solid #0d9488;
+  outline-offset: 2px;
+  border-radius: 0.5rem;
+}
+
+::selection {
+  background: #99f6e4;
+  color: #134e4a;
 }
 
 body {
@@ -39,11 +57,15 @@ button {
 }
 
 .card {
-  background: rgba(255, 255, 255, 0.82);
+  background: rgba(255, 255, 255, 0.86);
   backdrop-filter: blur(8px);
   border: 1px solid #e2e8f0;
   border-radius: 1rem;
   box-shadow: 0 10px 30px -22px rgba(15, 23, 42, 0.5);
+}
+
+.table-zebra tbody tr:hover {
+  background: rgba(240, 253, 250, 0.75);
 }
 
 .fade-in {

@@ -19,7 +19,7 @@ pnpm-debug.log*
 
 # TypeScript and tooling caches
 *.tsbuildinfo
-.next-env.d.ts
+next-env.d.ts
 
 # OS / editor files
 .DS_Store
